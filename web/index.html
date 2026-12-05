@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tópicos ENEM · Skyfall</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #6b7385; --border: #e2e5eb;
+    --accent: #3b5bdb; --accent-soft: #edf1ff; --error: #c92a2a;
+    --matematica: #3b5bdb; --fisica: #e8590c; --quimica: #0c8599; --biologia: #2f9e44;
+    --historia: #9c36b5; --geografia: #c2255c; --indefinido: #868e96;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161b; --card: #1d2027; --text: #e7e9ee; --muted: #9aa1b0; --border: #2e323c;
+      --accent: #748ffc; --accent-soft: #232a45; --error: #ff8787;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+
+  #drop { border: 2px dashed var(--border); border-radius: 10px; padding: 28px; text-align: center;
+          cursor: pointer; transition: .15s; }
+  #drop.over, #drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+  #drop strong { color: var(--accent); }
+  #nome-arquivo { margin-top: 8px; font-weight: 600; }
+  .ou { text-align: center; color: var(--muted); margin: 12px 0; font-size: 13px; }
+  textarea { width: 100%; min-height: 110px; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+             background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+  .acoes { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  button { padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border); background: var(--card);
+           color: var(--text); font: inherit; cursor: pointer; }
+  button.primario { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .6; cursor: wait; }
+  #erro { color: var(--error); margin-top: 10px; }
+
+  .destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .destaque .rotulo { color: var(--muted); font-size: 13px; }
+  .destaque .valor { font-size: 22px; font-weight: 700; }
+  .destaque .extra { color: var(--muted); }
+
+  .barra { display: grid; grid-template-columns: minmax(150px, 260px) 1fr 52px; gap: 10px; align-items: center; margin: 7px 0; }
+  .barra .nome { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barra .trilho { background: var(--bg); border-radius: 6px; height: 14px; overflow: hidden; }
+  .barra .preench { height: 100%; border-radius: 6px; transition: width .5s; }
+  .barra .pct { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
+
+  .lista { margin: 0; padding-left: 18px; }
+  .lista li { margin: 4px 0; }
+  code { font-size: 13px; background: var(--bg); padding: 1px 6px; border-radius: 4px; }
+  .trecho { color: var(--muted); font-size: 13px; font-style: italic; margin-top: 8px; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .destaques .card, .duas .card { margin-bottom: 0; }
+
+  details { border-top: 1px solid var(--border); padding: 10px 0; }
+  details:first-of-type { border-top: 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .tag { background: var(--accent-soft); color: var(--accent); padding: 2px 10px; border-radius: 99px; font-size: 13px; }
+  .ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .escondido { display: none; }
+
+  @media (max-width: 640px) {
+    .duas { grid-template-columns: 1fr; }
+    .barra { grid-template-columns: 1fr 44px; }
+    .barra .trilho { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>📚 Modelagem de Tópicos — ENEM</h1>
+  <p class="sub">Envie um documento de estudo (TXT, PDF ou DOCX) e o modelo LDA mostra os tópicos predominantes.</p>
+
+  <section class="card">
+    <form id="form">
+      <div id="drop">
+        <div>Arraste um arquivo aqui ou <strong>clique para escolher</strong></div>
+        <div style="color:var(--muted);font-size:13px">.txt · .pdf · .docx</div>
+        <div id="nome-arquivo"></div>
+        <input id="arquivo" type="file" accept=".txt,.pdf,.docx" hidden>
+      </div>
+      <div class="ou">— ou cole um texto —</div>
+      <textarea id="texto" placeholder="Ex.: A corrente elétrica que passa por um resistor depende da tensão aplicada..."></textarea>
+      <div class="acoes">
+        <button class="primario" id="enviar" type="submit">Analisar</button>
+        <button type="button" id="limpar">Limpar</button>
+      </div>
+      <div id="erro"></div>
+    </form>
+  </section>
+
+  <section id="resultado" class="escondido">
+    <div class="destaques">
+      <div class="card destaque">
+        <div class="rotulo">Matéria predominante</div>
+        <div class="valor" id="r-materia"></div>
+        <div class="extra" id="r-materia-pct"></div>
+      </div>
+      <div class="card destaque">
+        <div class="rotulo">Sugestão de estudo</div>
+        <div class="valor" id="r-sugestao"></div>
+        <div class="extra" id="r-sugestao-materia"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Tópicos predominantes</h2>
+      <div id="r-topicos"></div>
+      <div class="trecho" id="r-trecho"></div>
+    </div>
+
+    <div class="duas">
+      <div class="card">
+        <h2>Por matéria</h2>
+        <div id="r-materias"></div>
+      </div>
+      <div class="card">
+        <h2>Conteúdos parecidos para revisar</h2>
+        <ul class="lista" id="r-parecidos"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Tópicos que o modelo aprendeu</h2>
+    <p class="sub" style="margin-bottom:8px">Palavras principais e documentos predominantes em cada tópico.</p>
+    <div id="topicos-modelo">Carregando…</div>
+  </section>
+</main>
+
+<script>
+const CORES = {
+  "Matemática": "var(--matematica)", "Física": "var(--fisica)", "Química": "var(--quimica)",
+  "Biologia": "var(--biologia)", "História": "var(--historia)", "Geografia": "var(--geografia)",
+};
+const cor = materia => CORES[materia] || "var(--indefinido)";
+const pct = p => (p * 100).toFixed(0) + "%";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function barra(nome, prob, materia) {
+  return `<div class="barra">
+    <div class="nome" title="${esc(nome)}"><span class="ponto" style="background:${cor(materia)}"></span>${esc(nome)}</div>
+    <div class="trilho"><div class="preench" style="width:${prob * 100}%;background:${cor(materia)}"></div></div>
+    <div class="pct">${pct(prob)}</div>
+  </div>`;
+}
+
+// ---- seleção de arquivo (clique ou arrastar)
+const drop = $("drop"), entrada = $("arquivo");
+let arquivo = null;
+function escolher(f) { arquivo = f; $("nome-arquivo").textContent = f ? "📄 " + f.name : ""; }
+drop.onclick = () => entrada.click();
+entrada.onchange = () => escolher(entrada.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); escolher(e.dataTransfer.files[0]); };
+
+$("limpar").onclick = () => {
+  escolher(null); entrada.value = ""; $("texto").value = ""; $("erro").textContent = "";
+  $("resultado").classList.add("escondido");
+};
+
+// ---- envio para a API
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("erro").textContent = "";
+  const dados = new FormData();
+  if (arquivo) dados.append("arquivo", arquivo);
+  dados.append("texto", $("texto").value);
+  const botao = $("enviar");
+  botao.disabled = true; botao.textContent = "Analisando…";
+  try {
+    const resp = await fetch("/analisar", { method: "POST", body: dados });
+    const json = await resp.json();
+    if (!resp.ok) throw new Error(json.detail || "Erro ao analisar");
+    mostrar(json);
+  } catch (erro) {
+    $("erro").textContent = erro.message;
+  } finally {
+    botao.disabled = false; botao.textContent = "Analisar";
+  }
+};
+
+function mostrar(r) {
+  $("r-materia").textContent = r.materia_predominante.nome;
+  $("r-materia").style.color = cor(r.materia_predominante.nome);
+  $("r-materia-pct").textContent = pct(r.materia_predominante.probabilidade) + " do documento";
+  $("r-sugestao").textContent = r.sugestao_estudo.assunto;
+  $("r-sugestao-materia").textContent = r.sugestao_estudo.materia;
+  $("r-topicos").innerHTML = r.topicos
+    .map(t => barra(`T${t.id} · ${t.materia} / ${t.assunto}`, t.probabilidade, t.materia)).join("");
+  $("r-materias").innerHTML = r.materias.filter(m => m.probabilidade >= 0.01)
+    .map(m => barra(m.nome, m.probabilidade, m.nome)).join("");
+  $("r-parecidos").innerHTML = r.parecidos
+    .map(p => `<li><code>${esc(p.documento)}</code> — ${pct(p.similaridade)}</li>`).join("");
+  $("r-trecho").textContent = `${r.documento} · ${r.palavras} palavras · “${r.trecho.trim().slice(0, 160)}…”`;
+  $("resultado").classList.remove("escondido");
+  $("resultado").scrollIntoView({ behavior: "smooth" });
+}
+
+// ---- tópicos do modelo
+fetch("/topicos").then(r => r.json()).then(topicos => {
+  $("topicos-modelo").innerHTML = topicos.map(t => `
+    <details>
+      <summary><span class="ponto" style="background:${cor(t.materia)}"></span>T${t.id} · ${esc(t.materia)} / ${esc(t.assunto)}</summary>
+      <div class="tags">${t.palavras.map(p => `<span class="tag">${esc(p)}</span>`).join("")}</div>
+      ${t.documentos.map(d => barra(d.documento, d.probabilidade, t.materia)).join("")}
+    </details>`).join("");
+}).catch(() => { $("topicos-modelo").textContent = "Não foi possível carregar os tópicos."; });
+</script>
+</body>
+</html>

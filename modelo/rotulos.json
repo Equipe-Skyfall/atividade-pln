@@ -1,0 +1,62 @@
+{
+  "0": {
+    "materia": "Matemática",
+    "assunto": "Geometria",
+    "pontuacao": 0.1552
+  },
+  "1": {
+    "materia": "História",
+    "assunto": "Brasil Colônia",
+    "pontuacao": 0.0504
+  },
+  "2": {
+    "materia": "Matemática",
+    "assunto": "Probabilidade e Estatística",
+    "pontuacao": 0.0717
+  },
+  "3": {
+    "materia": "Física",
+    "assunto": "Mecânica",
+    "pontuacao": 0.0654
+  },
+  "4": {
+    "materia": "Matemática",
+    "assunto": "Probabilidade e Estatística",
+    "pontuacao": 0.0853
+  },
+  "5": {
+    "materia": "Biologia",
+    "assunto": "Genética",
+    "pontuacao": 0.1121
+  },
+  "6": {
+    "materia": "Geografia",
+    "assunto": "Urbanização",
+    "pontuacao": 0.1193
+  },
+  "7": {
+    "materia": "Geografia",
+    "assunto": "Clima",
+    "pontuacao": 0.0684
+  },
+  "8": {
+    "materia": "História",
+    "assunto": "Era Vargas",
+    "pontuacao": 0.0756
+  },
+  "9": {
+    "materia": "Química",
+    "assunto": "Estequiometria e Soluções",
+    "pontuacao": 0.1167
+  },
+  "10": {
+    "materia": "Física",
+    "assunto": "Eletricidade",
+    "pontuacao": 0.1404
+  },
+  "11": {
+    "materia": "Biologia",
+    "assunto": "Ecologia",
+    "pontuacao": 0.0969
+  }
+}
