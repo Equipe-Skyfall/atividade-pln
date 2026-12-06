@@ -1,12 +1,13 @@
-"""ETAPA 6 — Análise de um documento novo.
+"""ETAPA 8 — Tópicos predominantes de um documento novo (1ª pergunta do trabalho).
 
 Recebe um arquivo (txt, pdf ou docx) que o modelo nunca viu e responde:
-  - quais são os tópicos predominantes do texto (com porcentagem)
-  - a matéria predominante (soma dos tópicos de cada matéria)
-  - quais conteúdos do corpus são parecidos, como sugestão de estudo para o ENEM
+  - quais são os tópicos predominantes do texto (com porcentagem)   -> topicos_do_texto()
+  - a matéria predominante (soma dos tópicos de cada matéria)       -> somar_por_materia()
+  - quais conteúdos do corpus são parecidos (sugestão de estudo)   -> documentos_parecidos()
+Tudo junto: analisar()
 
-Uso:  python etapa6_analise.py data/novos/questao_genetica_probabilidade.txt
-      python etapa6_analise.py                      (analisa todos de data/novos/)
+Uso:  python etapa8_analise_documento.py data/novos/questao_genetica_probabilidade.txt
+      python etapa8_analise_documento.py                      (analisa todos de data/novos/)
 """
 import sys
 from collections import defaultdict
@@ -16,24 +17,25 @@ from gensim.matutils import hellinger
 
 import config
 from etapa1_extracao import extrair_texto
-from etapa2_preprocessamento import preprocessar_documento
-from etapa3_treinamento import carregar_modelo
-from etapa4_rotulagem import carregar_rotulos, nome_topico
+from etapa2_preprocessamento import preprocessar_documento_novo
+from etapa3_bag_of_words import texto_para_bag_of_words
+from etapa6_rotulagem import nome_topico
+from modelo_salvo import carregar_modelo, carregar_rotulos
 
 PROBABILIDADE_MINIMA = 0.10      # tópicos abaixo de 10% não são considerados predominantes
 
 
-def distribuicao_topicos(texto: str, modelo: dict) -> list[tuple[int, float]]:
-    """Texto -> pré-processamento -> bag-of-words -> distribuição de tópicos (ordenada)."""
-    palavras = preprocessar_documento(texto, modelo["bigramas"])
-    bow = modelo["dicionario"].doc2bow(palavras)
+def topicos_do_texto(texto: str, modelo: dict) -> list[tuple[int, float]]:
+    """Texto -> pré-processamento (etapa 2) -> bag-of-words (etapa 3) -> LDA -> [(tópico, prob.)], maior primeiro."""
+    palavras = preprocessar_documento_novo(texto, modelo["bigramas"])
+    bow = texto_para_bag_of_words(palavras, modelo["dicionario"])
     if not bow:
         return []
-    distribuicao = modelo["lda"].get_document_topics(bow, minimum_probability=0)
+    distribuicao = modelo["lda"].get_document_topics(bow, minimum_probability=0)   # o LDA infere os tópicos
     return sorted(distribuicao, key=lambda item: item[1], reverse=True)
 
 
-def materias(distribuicao, rotulos) -> list[tuple[str, float]]:
+def somar_por_materia(distribuicao, rotulos) -> list[tuple[str, float]]:
     """Soma as probabilidades dos tópicos de cada matéria."""
     soma = defaultdict(float)
     for t, prob in distribuicao:
@@ -53,11 +55,11 @@ def documentos_parecidos(distribuicao, modelo: dict, n: int = 3) -> list[tuple[s
 
 
 def analisar(texto: str, modelo: dict, rotulos: dict) -> dict:
-    distribuicao = distribuicao_topicos(texto, modelo)
+    distribuicao = topicos_do_texto(texto, modelo)
     return {
         "topicos": distribuicao,
         "predominantes": [(t, p) for t, p in distribuicao if p >= PROBABILIDADE_MINIMA],
-        "materias": materias(distribuicao, rotulos) if distribuicao else [],
+        "materias": somar_por_materia(distribuicao, rotulos) if distribuicao else [],
         "parecidos": documentos_parecidos(distribuicao, modelo) if distribuicao else [],
     }
 

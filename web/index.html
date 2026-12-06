@@ -26,11 +26,11 @@
   .sub { color: var(--muted); margin: 0 0 24px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
 
-  #drop { border: 2px dashed var(--border); border-radius: 10px; padding: 28px; text-align: center;
+  .drop { border: 2px dashed var(--border); border-radius: 10px; padding: 28px; text-align: center;
           cursor: pointer; transition: .15s; }
-  #drop.over, #drop:hover { border-color: var(--accent); background: var(--accent-soft); }
-  #drop strong { color: var(--accent); }
-  #nome-arquivo { margin-top: 8px; font-weight: 600; }
+  .drop.over, .drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .drop strong { color: var(--accent); }
+  .nomes { margin-top: 8px; font-weight: 600; }
   .ou { text-align: center; color: var(--muted); margin: 12px 0; font-size: 13px; }
   textarea { width: 100%; min-height: 110px; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
              background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
@@ -66,9 +66,18 @@
   .tag { background: var(--accent-soft); color: var(--accent); padding: 2px 10px; border-radius: 99px; font-size: 13px; }
   .ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
   .escondido { display: none; }
+  .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text] { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+                     background: var(--bg); color: var(--text); font: inherit; }
+  .dica { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .aviso { color: #e8590c; }
+  .caixa { border-radius: 8px; padding: 12px 14px; margin-top: 12px; background: var(--accent-soft); }
+  .caixa.ruim { background: color-mix(in srgb, #e8590c 14%, transparent); }
+  .resumo-modelo { color: var(--muted); font-size: 13px; margin: -4px 0 10px; }
 
   @media (max-width: 640px) {
-    .duas { grid-template-columns: 1fr; }
+    .duas, .campos { grid-template-columns: 1fr; }
     .barra { grid-template-columns: 1fr 44px; }
     .barra .trilho { grid-column: 1 / -1; grid-row: 2; }
   }
@@ -81,10 +90,10 @@
 
   <section class="card">
     <form id="form">
-      <div id="drop">
+      <div class="drop" id="drop">
         <div>Arraste um arquivo aqui ou <strong>clique para escolher</strong></div>
         <div style="color:var(--muted);font-size:13px">.txt · .pdf · .docx</div>
-        <div id="nome-arquivo"></div>
+        <div class="nomes" id="nome-arquivo"></div>
         <input id="arquivo" type="file" accept=".txt,.pdf,.docx" hidden>
       </div>
       <div class="ou">— ou cole um texto —</div>
@@ -132,7 +141,41 @@
   <section class="card">
     <h2>Tópicos que o modelo aprendeu</h2>
     <p class="sub" style="margin-bottom:8px">Palavras principais e documentos predominantes em cada tópico.</p>
+    <div class="resumo-modelo" id="resumo-modelo"></div>
     <div id="topicos-modelo">Carregando…</div>
+  </section>
+
+  <section class="card">
+    <h2>Adicionar conteúdo e retreinar</h2>
+    <p class="sub" style="margin-bottom:12px">Envie documentos de um assunto (novo ou existente). Eles são salvos em
+      <code>data/exemplos/&lt;Matéria&gt;/&lt;Assunto&gt;/</code> e o modelo é retreinado — cada pasta de assunto vira um tópico.</p>
+    <form id="form-treino">
+      <div class="campos">
+        <div>
+          <label for="t-materia">Matéria</label>
+          <input type="text" id="t-materia" list="lista-materias" placeholder="Ex.: Literatura">
+          <datalist id="lista-materias"></datalist>
+        </div>
+        <div>
+          <label for="t-assunto">Assunto</label>
+          <input type="text" id="t-assunto" list="lista-assuntos" placeholder="Ex.: Modernismo">
+          <datalist id="lista-assuntos"></datalist>
+        </div>
+      </div>
+      <div class="drop" id="drop-treino">
+        <div>Arraste os documentos aqui ou <strong>clique para escolher</strong></div>
+        <div style="color:var(--muted);font-size:13px">vários arquivos · .txt · .pdf · .docx</div>
+        <div class="nomes" id="nomes-treino"></div>
+        <input id="arquivos-treino" type="file" accept=".txt,.pdf,.docx" multiple hidden>
+      </div>
+      <div class="dica" id="dica-treino"></div>
+      <div class="acoes">
+        <button class="primario" id="treinar" type="submit">Adicionar e retreinar</button>
+        <button type="button" id="so-treinar">Só retreinar</button>
+      </div>
+      <div id="erro-treino" style="color:var(--error);margin-top:10px"></div>
+      <div id="resultado-treino"></div>
+    </form>
   </section>
 </main>
 
@@ -141,7 +184,13 @@ const CORES = {
   "Matemática": "var(--matematica)", "Física": "var(--fisica)", "Química": "var(--quimica)",
   "Biologia": "var(--biologia)", "História": "var(--historia)", "Geografia": "var(--geografia)",
 };
-const cor = materia => CORES[materia] || "var(--indefinido)";
+const EXTRAS = ["#f08c00", "#5f3dc4", "#1098ad", "#d6336c", "#5c940d", "#364fc7"];
+const cor = materia => {
+  if (CORES[materia]) return CORES[materia];
+  if (!materia || materia === "Indefinido") return "var(--indefinido)";
+  let h = 0; for (const c of materia) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return EXTRAS[h % EXTRAS.length];
+};
 const pct = p => (p * 100).toFixed(0) + "%";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -208,14 +257,119 @@ function mostrar(r) {
 }
 
 // ---- tópicos do modelo
-fetch("/topicos").then(r => r.json()).then(topicos => {
-  $("topicos-modelo").innerHTML = topicos.map(t => `
-    <details>
-      <summary><span class="ponto" style="background:${cor(t.materia)}"></span>T${t.id} · ${esc(t.materia)} / ${esc(t.assunto)}</summary>
-      <div class="tags">${t.palavras.map(p => `<span class="tag">${esc(p)}</span>`).join("")}</div>
-      ${t.documentos.map(d => barra(d.documento, d.probabilidade, t.materia)).join("")}
-    </details>`).join("");
-}).catch(() => { $("topicos-modelo").textContent = "Não foi possível carregar os tópicos."; });
+function carregarTopicos() {
+  return fetch("/topicos").then(r => r.json()).then(dados => {
+    let resumo = `${dados.documentos} documentos · k = ${dados.k} tópicos · coerência ${dados.coerencia.toFixed(3)}`;
+    if (dados.sem_topico.length)
+      resumo += ` · sem tópico próprio: ${dados.sem_topico.map(a => a.materia + " / " + a.assunto).join(", ")}`;
+    $("resumo-modelo").textContent = resumo;
+    $("topicos-modelo").innerHTML = dados.topicos.map(t => `
+      <details>
+        <summary><span class="ponto" style="background:${cor(t.materia)}"></span>T${t.id} · ${esc(t.materia)} / ${esc(t.assunto)}</summary>
+        <div class="tags">${t.palavras.map(p => `<span class="tag">${esc(p)}</span>`).join("")}</div>
+        ${t.documentos.map(d => barra(d.documento, d.probabilidade, t.materia)).join("")}
+      </details>`).join("");
+  }).catch(() => { $("topicos-modelo").textContent = "Não foi possível carregar os tópicos."; });
+}
+
+// ---- adicionar conteúdo e retreinar
+let assuntos = [], arquivosTreino = [];
+const MIN_DOCS = 5;
+
+function carregarAssuntos() {
+  return fetch("/assuntos").then(r => r.json()).then(lista => {
+    assuntos = lista;
+    $("lista-materias").innerHTML = [...new Set(lista.map(a => a.materia))]
+      .map(m => `<option value="${esc(m)}">`).join("");
+    atualizarDica();
+  });
+}
+
+function atualizarDica() {
+  const materia = $("t-materia").value.trim(), assunto = $("t-assunto").value.trim();
+  $("lista-assuntos").innerHTML = assuntos.filter(a => a.materia === materia)
+    .map(a => `<option value="${esc(a.assunto)}">`).join("");
+  if (!materia || !assunto) { $("dica-treino").textContent = ""; return; }
+  const existente = assuntos.find(a => a.materia === materia && a.assunto === assunto);
+  const atual = existente ? existente.documentos : 0;
+  const total = atual + arquivosTreino.length;
+  let texto = existente ? `Assunto existente com ${atual} documentos.` : "Assunto novo: vira mais um tópico (k + 1).";
+  texto += ` Depois de enviar: ${total} documentos.`;
+  $("dica-treino").innerHTML = total < MIN_DOCS
+    ? `${esc(texto)} <span class="aviso">Recomendado pelo menos ${MIN_DOCS + 1}: palavras que aparecem em menos de ${MIN_DOCS} documentos são descartadas.</span>`
+    : esc(texto);
+}
+
+const dropTreino = $("drop-treino"), entradaTreino = $("arquivos-treino");
+function escolherTreino(lista) {
+  arquivosTreino = [...lista];
+  $("nomes-treino").textContent = arquivosTreino.length
+    ? arquivosTreino.map(f => "📄 " + f.name).join("  ") : "";
+  atualizarDica();
+}
+dropTreino.onclick = () => entradaTreino.click();
+entradaTreino.onchange = () => escolherTreino(entradaTreino.files);
+dropTreino.ondragover = e => { e.preventDefault(); dropTreino.classList.add("over"); };
+dropTreino.ondragleave = () => dropTreino.classList.remove("over");
+dropTreino.ondrop = e => { e.preventDefault(); dropTreino.classList.remove("over"); escolherTreino(e.dataTransfer.files); };
+$("t-materia").oninput = atualizarDica;
+$("t-assunto").oninput = atualizarDica;
+
+async function retreinar(comArquivos) {
+  $("erro-treino").textContent = ""; $("resultado-treino").innerHTML = "";
+  const dados = new FormData();
+  if (comArquivos) {
+    if (!$("t-materia").value.trim() || !$("t-assunto").value.trim())
+      return void ($("erro-treino").textContent = "Preencha a matéria e o assunto.");
+    if (!arquivosTreino.length)
+      return void ($("erro-treino").textContent = "Escolha pelo menos um documento.");
+    dados.append("materia", $("t-materia").value);
+    dados.append("assunto", $("t-assunto").value);
+    arquivosTreino.forEach(f => dados.append("arquivos", f));
+  }
+  const botoes = [$("treinar"), $("so-treinar")];
+  botoes.forEach(b => b.disabled = true);
+  const inicio = Date.now();
+  const relogio = setInterval(() => {
+    $("treinar").textContent = `Treinando… ${Math.round((Date.now() - inicio) / 1000)} s`;
+  }, 500);
+  try {
+    const resp = await fetch("/treinar", { method: "POST", body: dados });
+    const r = await resp.json();
+    if (!resp.ok) throw new Error(r.detail || "Erro ao treinar");
+    mostrarTreino(r);
+    escolherTreino([]); entradaTreino.value = "";
+    await Promise.all([carregarTopicos(), carregarAssuntos()]);
+  } catch (erro) {
+    $("erro-treino").textContent = erro.message;
+  } finally {
+    clearInterval(relogio);
+    botoes.forEach(b => b.disabled = false);
+    $("treinar").textContent = "Adicionar e retreinar";
+  }
+}
+$("form-treino").onsubmit = e => { e.preventDefault(); retreinar(true); };
+$("so-treinar").onclick = () => retreinar(false);
+
+function mostrarTreino(r) {
+  let html = `<div class="caixa"><strong>Modelo retreinado em ${r.segundos} s</strong> · ${r.documentos} documentos ·
+    k = ${r.k} tópicos · coerência ${r.coerencia.toFixed(3)}`;
+  if (r.salvos.length) html += `<br><span style="font-size:13px">Salvos: ${r.salvos.map(esc).join(", ")}</span>`;
+  html += "</div>";
+  const a = r.assunto;
+  if (a && a.topicos.length) {
+    html += a.topicos.map(t => `<div class="caixa">✅ <strong>T${t.id} · ${esc(t.materia)} / ${esc(t.assunto)}</strong>
+      virou um tópico (${a.documentos} documentos)
+      <div class="tags">${t.palavras.map(p => `<span class="tag">${esc(p)}</span>`).join("")}</div></div>`).join("");
+  } else if (a) {
+    html += `<div class="caixa ruim">⚠️ <strong>${esc(a.materia)} / ${esc(a.assunto)}</strong> (${a.documentos} documentos)
+      não formou um tópico próprio — o LDA juntou com outro assunto. Adicione mais documentos ou textos mais longos.</div>`;
+  }
+  $("resultado-treino").innerHTML = html;
+}
+
+carregarTopicos();
+carregarAssuntos();
 </script>
 </body>
 </html>

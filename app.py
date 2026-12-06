@@ -1,4 +1,4 @@
-"""Interface web do projeto (Streamlit). Reúne as etapas 1 a 7 em uma única tela.
+"""Interface web do projeto (Streamlit). Reúne as etapas 1 a 9 em uma única tela.
 
 Uso:  streamlit run app.py
 """
@@ -10,19 +10,21 @@ import streamlit as st
 
 import config
 from etapa1_extracao import extrair_texto
-from etapa3_treinamento import carregar_modelo, treinar
-from etapa4_rotulagem import carregar_rotulos, nome_topico, rotular, salvar_rotulos
-from etapa5_topicos_documentos import (
-    documentos_do_topico, exportar, matriz_documento_topico, palavras_do_topico, topico_predominante,
+from etapa6_rotulagem import nome_topico
+from etapa7_topicos_e_conteudos import (
+    documentos_do_topico, exportar_csv, matriz_documento_topico, palavras_do_topico,
+    topico_predominante_de_cada_documento,
 )
-from etapa6_analise import analisar
-from etapa7_visualizacao import gerar_visualizacao
+from etapa8_analise_documento import analisar
+from etapa9_visualizacao import gerar_visualizacao
+from modelo_salvo import carregar_modelo, carregar_rotulos
+from treinar import treinar
 
 st.set_page_config(page_title="Modelagem de Tópicos ENEM", page_icon="📚", layout="wide")
 
 
 @st.cache_resource
-def carregar():
+def carregar_modelo_e_rotulos():
     modelo = carregar_modelo()
     return modelo, carregar_rotulos(), matriz_documento_topico(modelo)
 
@@ -49,18 +51,19 @@ st.caption("Grupo Skyfall · Descobre os tópicos predominantes de textos de est
 with st.sidebar:
     st.header("Treinar modelo")
     st.write(f"Corpus: `{config.PASTA_EXEMPLOS.relative_to(config.RAIZ)}`")
-    automatico = st.checkbox("Escolher k automaticamente (≈4 min)", value=False)
-    k = None if automatico else st.slider("Número de tópicos (k)", 4, 20, 12)
+    modo = st.radio("Número de tópicos (k)", ["Um por pasta de assunto", "Automático (coerência)", "Fixo"])
+    k = {"Um por pasta de assunto": None, "Automático (coerência)": "auto"}.get(modo)
+    if modo == "Fixo":
+        k = st.slider("k", 4, 20, 12)
     if st.button("Treinar", type="primary"):
         barra = st.progress(0.0, text="Treinando modelos...")
         treinar(k, ao_progresso=lambda i, total: barra.progress(i / total, text=f"Modelo {i}/{total}"))
-        salvar_rotulos(rotular(carregar_modelo()["lda"]))
-        carregar.clear()
+        carregar_modelo_e_rotulos.clear()
         visualizacao_html.clear()
         st.success("Modelo treinado!")
 
 try:
-    modelo, rotulos, matriz = carregar()
+    modelo, rotulos, matriz = carregar_modelo_e_rotulos()
 except FileNotFoundError:
     st.warning("Nenhum modelo treinado ainda. Use o botão **Treinar** na barra lateral.")
     st.stop()
@@ -127,11 +130,11 @@ with aba_topicos:
 
 with aba_docs:
     st.subheader("Tópico predominante de cada documento do corpus")
-    tabela = topico_predominante(matriz)
+    tabela = topico_predominante_de_cada_documento(matriz)
     tabela["topico"] = tabela["topico"].map(lambda t: nome_topico(t, rotulos))
     st.dataframe(tabela.style.format({"probabilidade": "{:.1%}"}), width="stretch", height=500)
     if st.button("Exportar CSVs para resultados/"):
-        exportar(modelo, rotulos, matriz)
+        exportar_csv(modelo, rotulos, matriz)
         st.success(f"Salvo em {config.PASTA_RESULTADOS}")
 
 with aba_vis:

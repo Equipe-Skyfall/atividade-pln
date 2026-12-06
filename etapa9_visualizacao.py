@@ -1,16 +1,16 @@
-"""ETAPA 7 — Visualização interativa com pyLDAvis.
+"""ETAPA 9 — Visualização interativa com pyLDAvis.
 
 Gera resultados/visualizacao_lda.html: um mapa em que cada círculo é um tópico
 (tamanho = importância no corpus, distância = quão diferentes são os tópicos).
 Ao clicar em um tópico aparecem suas palavras mais relevantes.
 
-Uso:  python etapa7_visualizacao.py   (depois abra o HTML no navegador)
+Uso:  python etapa9_visualizacao.py   (depois abra o HTML no navegador)
 """
 import pyLDAvis
 import pyLDAvis.gensim_models
 
 import config
-from etapa3_treinamento import carregar_modelo
+from modelo_salvo import carregar_modelo
 
 ARQUIVO_HTML = config.PASTA_RESULTADOS / "visualizacao_lda.html"
 

@@ -1,21 +1,22 @@
-"""ETAPA 5 — Tópicos e seus conteúdos predominantes.
+"""ETAPA 7 — Conteúdos predominantes em cada tópico (2ª pergunta do trabalho).
 
-Para cada tópico mostra:
-  - as palavras mais importantes (o que o tópico "fala")
-  - os documentos em que esse tópico é mais forte (conteúdos predominantes)
-E para cada documento do corpus, qual é o seu tópico predominante.
+Base de tudo: a matriz documento x tópico                     -> matriz_documento_topico()
+Para cada tópico:
+  - as palavras mais importantes (o que o tópico "fala")      -> palavras_do_topico()
+  - os documentos em que ele é mais forte (conteúdos)         -> documentos_do_topico()
+Para cada documento do corpus, o seu tópico predominante      -> topico_predominante_de_cada_documento()
 
 Gera em resultados/:
   topicos.csv            -> tópico, rótulo, palavras principais
   documento_topico.csv   -> matriz documento x tópico (probabilidades)
 
-Uso:  python etapa5_topicos_documentos.py
+Uso:  python etapa7_topicos_e_conteudos.py
 """
 import pandas as pd
 
 import config
-from etapa3_treinamento import carregar_modelo
-from etapa4_rotulagem import carregar_rotulos, nome_topico
+from etapa6_rotulagem import nome_topico
+from modelo_salvo import carregar_modelo, carregar_rotulos
 
 
 def matriz_documento_topico(modelo: dict) -> pd.DataFrame:
@@ -29,6 +30,7 @@ def matriz_documento_topico(modelo: dict) -> pd.DataFrame:
 
 
 def palavras_do_topico(lda, t: int, n: int = config.PALAVRAS_POR_TOPICO) -> list[tuple[str, float]]:
+    """As n palavras de maior peso no tópico t: [(palavra, peso), ...]."""
     return lda.show_topic(t, topn=n)
 
 
@@ -37,11 +39,12 @@ def documentos_do_topico(matriz: pd.DataFrame, t: int, n: int = config.DOCS_POR_
     return matriz[t].sort_values(ascending=False).head(n)
 
 
-def topico_predominante(matriz: pd.DataFrame) -> pd.DataFrame:
+def topico_predominante_de_cada_documento(matriz: pd.DataFrame) -> pd.DataFrame:
+    """Para cada documento do corpus, o tópico de maior probabilidade."""
     return pd.DataFrame({"topico": matriz.idxmax(axis=1), "probabilidade": matriz.max(axis=1)})
 
 
-def exportar(modelo: dict, rotulos: dict, matriz: pd.DataFrame) -> None:
+def exportar_csv(modelo: dict, rotulos: dict, matriz: pd.DataFrame) -> None:
     config.PASTA_RESULTADOS.mkdir(exist_ok=True)
     lda = modelo["lda"]
     pd.DataFrame([
@@ -56,7 +59,7 @@ def exportar(modelo: dict, rotulos: dict, matriz: pd.DataFrame) -> None:
     ]).to_csv(config.PASTA_RESULTADOS / "topicos.csv", index=False)
 
     saida = matriz.round(4).rename(columns=lambda t: nome_topico(t, rotulos))
-    saida.join(topico_predominante(matriz)).to_csv(config.PASTA_RESULTADOS / "documento_topico.csv")
+    saida.join(topico_predominante_de_cada_documento(matriz)).to_csv(config.PASTA_RESULTADOS / "documento_topico.csv")
 
 
 if __name__ == "__main__":
@@ -73,5 +76,5 @@ if __name__ == "__main__":
         for documento, prob in documentos_do_topico(matriz, t).items():
             print(f"    {prob:6.1%}  {documento}")
 
-    exportar(modelo, rotulos, matriz)
+    exportar_csv(modelo, rotulos, matriz)
     print(f"\nCSVs salvos em {config.PASTA_RESULTADOS}/")

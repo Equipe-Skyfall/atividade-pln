@@ -1,4 +1,5 @@
 """Configurações compartilhadas por todas as etapas do projeto."""
+import os
 import warnings
 from pathlib import Path
 
@@ -15,25 +16,28 @@ PASTA_MODELO = RAIZ / "modelo"                   # modelo LDA treinado
 PASTA_RESULTADOS = RAIZ / "resultados"           # CSVs e visualização HTML
 
 ARQ_STOPWORDS = RAIZ / "stopwords_pt.txt"
-ARQ_ASSUNTOS = RAIZ / "assuntos_enem.json"
 
 EXTENSOES = {".txt", ".pdf", ".docx"}
 
-# Parâmetros do LDA
-# A coerência fica quase igual entre k = 10 e 16; usamos 12 (um tópico por assunto do corpus).
-# Para testar outros valores:  python etapa3_treinamento.py auto
-NUM_TOPICOS = 12
+# Parâmetros do LDA (etapas 4 e 5)
+# Número de tópicos (k). None = um tópico por pasta de assunto em data/exemplos/<Matéria>/<Assunto>/.
+# Testamos k = 6..16 pela coerência: ela fica quase igual entre 10 e 16, então usar o número de
+# assuntos do corpus é uma escolha razoável e estável. Para testar outros valores:
+#   python treinar.py auto     (escolhe pela coerência — etapa 5)
+#   python treinar.py 14       (k fixo)
+NUM_TOPICOS = None
 FAIXA_TOPICOS = range(6, 17, 2)
 PASSES = 80
 ITERACOES = 400
 # O LDA começa de um ponto aleatório e pode cair em soluções ruins (ótimos locais).
 # Por isso treinamos com várias sementes e ficamos com o modelo de maior coerência.
-SEMENTES = range(8)
+SEMENTES = range(24)
+PROCESSOS = os.cpu_count()  # modelos treinados em paralelo (um por núcleo da CPU)
 
-# Filtro do vocabulário
+# Filtro do vocabulário (etapa 3)
 MIN_DOCS = 5                # palavra precisa aparecer em pelo menos 5 documentos
 MAX_PROPORCAO = 0.4         # descarta palavras presentes em mais de 40% dos documentos
 
-# Saída
+# Saída (etapa 7)
 PALAVRAS_POR_TOPICO = 10
 DOCS_POR_TOPICO = 5

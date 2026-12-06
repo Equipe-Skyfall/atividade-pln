@@ -1,7 +1,8 @@
 """ETAPA 0 — Coleta de documentos (trilhas de conteúdo do ENEM).
 
 Baixa artigos da Wikipédia em português para cada assunto do ENEM e salva como .txt
-em data/exemplos/, junto com os textos de estudo escritos pelo grupo.
+em data/exemplos/<Matéria>/<Assunto>/, junto com os textos de estudo escritos pelo grupo.
+Para adicionar um assunto novo, basta incluir uma linha em ARTIGOS e rodar de novo.
 Só precisa ser rodada uma vez (os arquivos já baixados são mantidos).
 
 Uso:  python etapa0_coleta.py
@@ -15,52 +16,53 @@ import urllib.parse
 import urllib.request
 
 import config
+from etapa1_extracao import listar_arquivos
 
 API = "https://pt.wikipedia.org/w/api.php"
 MAX_PALAVRAS = 1500          # limita artigos muito longos para equilibrar o corpus
 SECOES_IGNORADAS = ("Ver também", "Referências", "Ligações externas", "Notas", "Bibliografia")
 
 ARTIGOS = {
-    ("matematica", "geometria"): [
+    ("Matemática", "Geometria"): [
         "Área", "Volume", "Teorema de Pitágoras", "Triângulo", "Cilindro", "Semelhança (geometria)",
     ],
-    ("matematica", "estatistica"): [
+    ("Matemática", "Probabilidade e Estatística"): [
         "Probabilidade", "Média", "Mediana (estatística)", "Moda (estatística)", "Desvio padrão", "Análise combinatória",
     ],
-    ("fisica", "mecanica"): [
+    ("Física", "Mecânica"): [
         "Cinemática", "Leis de Newton", "Movimento retilíneo uniforme", "Energia cinética", "Atrito",
         "Energia mecânica",
     ],
-    ("fisica", "eletricidade"): [
+    ("Física", "Eletricidade"): [
         "Lei de Ohm", "Corrente elétrica", "Resistência elétrica", "Potência elétrica",
         "Circuito elétrico", "Gerador elétrico",
     ],
-    ("quimica", "organica"): [
+    ("Química", "Química Orgânica"): [
         "Química orgânica", "Hidrocarboneto", "Isomeria", "Álcool", "Petróleo", "Polímero",
     ],
-    ("quimica", "estequiometria"): [
+    ("Química", "Estequiometria e Soluções"): [
         "Estequiometria", "Mol", "Massa molar", "Concentração", "Solução", "Reagente limitante",
     ],
-    ("biologia", "ecologia"): [
+    ("Biologia", "Ecologia"): [
         "Ecologia", "Cadeia alimentar", "Ciclo do carbono", "Ciclo do nitrogênio", "Eutrofização",
         "Relações ecológicas",
     ],
-    ("biologia", "genetica"): [
+    ("Biologia", "Genética"): [
         "Genética", "Leis de Mendel", "DNA", "Alelo", "Sistema ABO", "Herança ligada ao sexo",
     ],
-    ("historia", "colonia"): [
+    ("História", "Brasil Colônia"): [
         "Brasil Colônia", "Ciclo do açúcar", "Capitanias do Brasil", "Quilombo dos Palmares",
         "Inconfidência Mineira", "Ciclo do ouro",
     ],
-    ("historia", "vargas"): [
+    ("História", "Era Vargas"): [
         "Era Vargas", "Estado Novo (Brasil)", "Revolução de 1930", "Getúlio Vargas",
         "Consolidação das Leis do Trabalho", "Revolução Constitucionalista de 1932",
     ],
-    ("geografia", "urbanizacao"): [
+    ("Geografia", "Urbanização"): [
         "Urbanização", "Êxodo rural", "Metrópole", "Conurbação", "Favela",
         "Região metropolitana",
     ],
-    ("geografia", "clima"): [
+    ("Geografia", "Clima"): [
         "Clima", "Clima do Brasil", "Massa de ar", "El Niño", "Efeito estufa", "Aquecimento global",
     ],
 }
@@ -95,10 +97,10 @@ def limpar_artigo(texto: str) -> str:
     return " ".join(texto.split()[:MAX_PALAVRAS])
 
 
-def nome_arquivo(materia: str, assunto: str, titulo: str) -> str:
+def nome_arquivo(titulo: str) -> str:
     slug = unicodedata.normalize("NFKD", titulo).encode("ascii", "ignore").decode().lower()
     slug = re.sub(r"[^a-z0-9]+", "-", slug).strip("-")
-    return f"wiki_{materia}_{assunto}_{slug}.txt"
+    return f"wiki_{slug}.txt"
 
 
 def coletar() -> None:
@@ -106,18 +108,19 @@ def coletar() -> None:
     novos = 0
     for (materia, assunto), titulos in ARTIGOS.items():
         for titulo in titulos:
-            destino = config.PASTA_EXEMPLOS / nome_arquivo(materia, assunto, titulo)
+            destino = config.PASTA_EXEMPLOS / materia / assunto / nome_arquivo(titulo)
             if destino.exists():
                 continue
             texto = limpar_artigo(baixar_artigo(titulo))
             if len(texto.split()) < 100:
                 print(f"  [ignorado] {titulo}: artigo não encontrado ou muito curto")
                 continue
+            destino.parent.mkdir(parents=True, exist_ok=True)
             destino.write_text(f"{titulo}\n{texto}", encoding="utf-8")
-            print(f"  [ok] {destino.name} ({len(texto.split())} palavras)")
+            print(f"  [ok] {materia}/{assunto}/{destino.name} ({len(texto.split())} palavras)")
             novos += 1
             time.sleep(2)    # respeita a API da Wikipédia
-    total = sum(1 for a in config.PASTA_EXEMPLOS.iterdir() if a.suffix in config.EXTENSOES)
+    total = len(listar_arquivos())
     print(f"\n{novos} artigos baixados. Corpus agora tem {total} documentos.")
 
 
